@@ -17,7 +17,7 @@ const nb = (v, digits = 1) => v === null || v === undefined ? '-' : Number(v).to
 const localDateTime = (d) => { const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 16) }
 
 export default function App() {
-  const [data, setData] = useState({ parcelles: [], alertes: [], conso: [], tours: [], factures: [], adherents: [] })
+  const [data, setData] = useState({ parcelles: [], alertes: [], conso: [], tours: [], factures: [], adherents: [], previsions: [] })
   const [erreur, setErreur] = useState(null)
   const [message, setMessage] = useState(null)
   const [chargement, setChargement] = useState(true)
@@ -27,7 +27,7 @@ export default function App() {
   const [facture, setFacture] = useState({ adherent_id: '', periode_debut: new Date().toISOString().slice(0, 10), periode_fin: new Date().toISOString().slice(0, 10), prix_m3: '2.50' })
 
   async function charger() {
-    const paths = ['/parcelles', '/alertes?limit=20', '/consommation', '/tours-eau', '/factures', '/adherents']
+    const paths = ['/parcelles', '/alertes?limit=20', '/consommation', '/tours-eau', '/factures', '/adherents', '/previsions']
     const res = await Promise.allSettled(paths.map((p) => request(p)))
     setData((d) => ({
       parcelles: res[0].status === 'fulfilled' ? res[0].value : d.parcelles,
@@ -36,6 +36,7 @@ export default function App() {
       tours: res[3].status === 'fulfilled' ? res[3].value : d.tours,
       factures: res[4].status === 'fulfilled' ? res[4].value : d.factures,
       adherents: res[5].status === 'fulfilled' ? res[5].value : d.adherents,
+      previsions: res[6].status === 'fulfilled' ? res[6].value : d.previsions,
     }))
     const failures = res.filter((x) => x.status === 'rejected')
     setErreur(failures.length ? failures.map((x) => x.reason.message).join(' ; ') : null)
@@ -85,7 +86,7 @@ export default function App() {
       const sec = p.humidite_sol !== null && Number(p.humidite_sol) < SEUIL_SEC
       const conso = data.conso.find((c) => c.parcelle_id === p.id)
       return <div key={p.id} className={'carte ' + (sec ? 'sec' : 'ok')}><h3>{p.nom}</h3><p className="grand">{nb(p.humidite_sol)} %</p><p>Humidité du sol</p><p>Débit : {nb(p.debit_m3h)} m³/h</p><p>Volume cumulé : {nb(conso?.volume_consomme_m3, 3)} m³</p><p className="etat">{sec ? 'À irriguer' : 'Humidité correcte'}</p><small>Mesure : {fmt(p.derniere_mesure)}</small></div>
-    })}</div><h2>Planning des tours d'eau</h2><ToursTable tours={data.tours} /></section>}
+    })}</div><h2>Besoins en eau estimés (IA)</h2><table><thead><tr><th>Parcelle</th><th>Humidité (%)</th><th>Température (°C)</th><th>Besoin estimé (L)</th></tr></thead><tbody>{data.previsions.map((v) => <tr key={v.parcelle}><td>{v.parcelle}</td><td>{nb(v.humidite_sol)}</td><td>{nb(v.temperature)}</td><td>{nb(v.besoin_eau_l, 1)}</td></tr>)}{data.previsions.length === 0 && <tr><td colSpan="4">Aucune prévision</td></tr>}</tbody></table><p className="info">Estimation par un modèle entraîné sur des étiquettes synthétiques (démonstration).</p><h2>Planning des tours d'eau</h2><ToursTable tours={data.tours} /></section>}
 
     {vue === 'hydraulicien' && <section><h2>Alertes récentes</h2><table><thead><tr><th>Date</th><th>Parcelle</th><th>Type</th><th>Détail</th></tr></thead><tbody>{data.alertes.map((a) => <tr key={a.id} className={a.type === 'FUITE_PROBABLE' ? 'fuite' : ''}><td>{fmt(a.ts)}</td><td>{a.parcelle}</td><td>{a.type}</td><td>{typeof a.detail === 'object' ? JSON.stringify(a.detail) : a.detail}</td></tr>)}{data.alertes.length === 0 && <tr><td colSpan="4">Aucune alerte</td></tr>}</tbody></table>
       <h2>Programmer un tour d'eau</h2><form className="formulaire" onSubmit={creerTour}><label>Parcelle<select required value={tour.parcelle_id} onChange={(e) => setTour({ ...tour, parcelle_id: e.target.value })}><option value="">Choisir une parcelle</option>{data.parcelles.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}</select></label><label>Début<input required type="datetime-local" value={tour.debut} onChange={(e) => setTour({ ...tour, debut: e.target.value })}/></label><label>Fin<input required type="datetime-local" value={tour.fin} onChange={(e) => setTour({ ...tour, fin: e.target.value })}/></label><label>Volume alloué (litres)<input required min="0.01" step="0.01" type="number" value={tour.volume_alloue_l} onChange={(e) => setTour({ ...tour, volume_alloue_l: e.target.value })}/></label><button className="action" type="submit">Créer le tour d'eau</button></form><h2>Tous les tours d'eau</h2><ToursTable tours={data.tours}/></section>}

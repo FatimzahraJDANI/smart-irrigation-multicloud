@@ -65,3 +65,12 @@ UPDATE mesures SET volume_l = 0 WHERE volume_l IS NULL;
 ALTER TABLE mesures ALTER COLUMN volume_l SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_factures_adherent_periode
   ON factures(adherent_id, periode, periode_fin) WHERE periode_fin IS NOT NULL;
+
+-- Previsions de besoins en eau (alimentees par le modele Google Cloud / BigQuery)
+CREATE TABLE IF NOT EXISTS previsions_eau (
+  parcelle_id INT PRIMARY KEY REFERENCES parcelles(id),
+  ts TIMESTAMPTZ NOT NULL DEFAULT now(),
+  humidite_sol NUMERIC(5,2), temperature NUMERIC(5,2), pluie_mm NUMERIC(7,2),
+  besoin_eau_l NUMERIC(10,1) NOT NULL,
+  modele TEXT NOT NULL DEFAULT 'RandomForest (BigQuery, local)'
+);

@@ -245,3 +245,12 @@ def changer_statut_facture(facture_id: int, statut: str = Query(..., pattern="^(
         raise
     except psycopg.Error:
         raise HTTPException(status_code=503, detail="Impossible de modifier la facture")
+
+
+@app.get("/previsions")
+def previsions():
+    return requete("""
+        SELECT p.nom AS parcelle, v.humidite_sol, v.temperature, v.pluie_mm,
+               v.besoin_eau_l, v.ts, v.modele
+        FROM previsions_eau v JOIN parcelles p ON p.id = v.parcelle_id
+        ORDER BY p.nom""")

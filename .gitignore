@@ -31,3 +31,5 @@ frontend/dist/
 lac.jsonl
 sortie/
 *.joblib
+
+data-lake/
