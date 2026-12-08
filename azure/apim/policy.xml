@@ -1,13 +1,14 @@
 <policies>
   <inbound>
     <base />
-    <rate-limit-by-key calls="120" renewal-period="60"
-      counter-key="@(context.Subscription?.Key ?? context.Request.IpAddress)" />
-    <validate-jwt header-name="Authorization" failed-validation-httpcode="401"
-      failed-validation-error-message="Jeton absent ou invalide" require-expiration-time="true">
-      <openid-config url="https://YOUR-TENANT.b2clogin.com/YOUR-TENANT.onmicrosoft.com/v2.0/.well-known/openid-configuration" />
-      <audiences><audience>YOUR-API-CLIENT-ID</audience></audiences>
-    </validate-jwt>
+    <cors>
+      <allowed-origins>
+        <origin>https://stirrigfz417.z28.web.core.windows.net</origin>
+        <origin>http://localhost:5173</origin>
+      </allowed-origins>
+      <allowed-methods><method>GET</method><method>OPTIONS</method></allowed-methods>
+      <allowed-headers><header>*</header></allowed-headers>
+    </cors>
   </inbound>
   <backend><base /></backend>
   <outbound><base /></outbound>

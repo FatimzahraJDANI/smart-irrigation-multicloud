@@ -4,20 +4,23 @@ info:
   version: 1.0.0
   description: API opérationnelle du système d'irrigation intelligente
 servers:
-  - url: https://YOUR-API-HOST
+  - url: https://irrig-api-fz417.politecoast-2bd119fc.francecentral.azurecontainerapps.io
 paths:
   /health:
     get:
+      operationId: health
       summary: Vérification de disponibilité
       responses:
         '200': { description: API disponible }
   /parcelles:
     get:
+      operationId: listParcelles
       summary: Liste des parcelles et dernières mesures
       responses:
         '200': { description: Liste des parcelles }
   /mesures:
     get:
+      operationId: listMesures
       summary: Historique des mesures
       parameters:
         - in: query
@@ -30,11 +33,35 @@ paths:
         '200': { description: Mesures }
   /alertes:
     get:
+      operationId: listAlertes
       summary: Alertes récentes
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20 }
       responses:
         '200': { description: Alertes }
   /consommation:
     get:
+      operationId: getConsommation
       summary: Consommation agrégée par parcelle
       responses:
         '200': { description: Statistiques }
+  /adherents:
+    get:
+      operationId: listAdherents
+      summary: Liste des adhérents
+      responses:
+        '200': { description: Adhérents }
+  /factures:
+    get:
+      operationId: listFactures
+      summary: Facturation
+      responses:
+        '200': { description: Factures }
+  /tours-eau:
+    get:
+      operationId: listToursEau
+      summary: Tours d'eau
+      responses:
+        '200': { description: Tours d'eau }
