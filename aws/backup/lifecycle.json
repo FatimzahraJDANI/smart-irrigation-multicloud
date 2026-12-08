@@ -1,0 +1,12 @@
+{
+  "Rules": [{
+    "ID": "archive-old-backups-to-glacier",
+    "Status": "Enabled",
+    "Filter": {"Prefix": "postgres/"},
+    "Transitions": [
+      {"Days": 30, "StorageClass": "GLACIER"},
+      {"Days": 180, "StorageClass": "DEEP_ARCHIVE"}
+    ],
+    "Expiration": {"Days": 2555}
+  }]
+}

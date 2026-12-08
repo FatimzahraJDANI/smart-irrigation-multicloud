@@ -1,0 +1,40 @@
+openapi: 3.0.3
+info:
+  title: Smart Irrigation API
+  version: 1.0.0
+  description: API opérationnelle du système d'irrigation intelligente
+servers:
+  - url: https://YOUR-API-HOST
+paths:
+  /health:
+    get:
+      summary: Vérification de disponibilité
+      responses:
+        '200': { description: API disponible }
+  /parcelles:
+    get:
+      summary: Liste des parcelles et dernières mesures
+      responses:
+        '200': { description: Liste des parcelles }
+  /mesures:
+    get:
+      summary: Historique des mesures
+      parameters:
+        - in: query
+          name: parcelle
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 100 }
+      responses:
+        '200': { description: Mesures }
+  /alertes:
+    get:
+      summary: Alertes récentes
+      responses:
+        '200': { description: Alertes }
+  /consommation:
+    get:
+      summary: Consommation agrégée par parcelle
+      responses:
+        '200': { description: Statistiques }

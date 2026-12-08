@@ -1,0 +1,90 @@
+name: Deploy Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  RG: rg-irrigation
+  ACR: acrirrigfz417
+  IMAGE: irrigation-api
+  CONTAINER_APP: irrig-api-fz417
+  FUNCTION_APP: func-irrig-fz417
+  STORAGE_ACCOUNT: stirrigfz417
+  API_URL: https://irrig-api-fz417.politecoast-2bd119fc.francecentral.azurecontainerapps.io
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    env:
+      # Vrai seulement si le secret AZURE_CREDENTIALS existe (service principal)
+      HAS_AZURE_LOGIN: ${{ secrets.AZURE_CREDENTIALS != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Connexion au registre
+        run: echo "${{ secrets.ACR_PASSWORD }}" | docker login ${{ env.ACR }}.azurecr.io -u "${{ secrets.ACR_USERNAME }}" --password-stdin
+
+      - name: Construire et envoyer l'image
+        run: |
+          IMAGE_REF=${{ env.ACR }}.azurecr.io/${{ env.IMAGE }}:${{ github.sha }}
+          docker build -t "$IMAGE_REF" ./api
+          docker push "$IMAGE_REF"
+
+      - name: Connexion Azure
+        if: env.HAS_AZURE_LOGIN == 'true'
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Déployer sur Container Apps
+        if: env.HAS_AZURE_LOGIN == 'true'
+        run: |
+          az extension add -n containerapp --only-show-errors
+          az containerapp update -g ${{ env.RG }} -n ${{ env.CONTAINER_APP }} \
+            --image ${{ env.ACR }}.azurecr.io/${{ env.IMAGE }}:${{ github.sha }} -o none
+
+      - name: Déploiement manuel nécessaire
+        if: env.HAS_AZURE_LOGIN != 'true'
+        run: |
+          echo "Image envoyée : ${{ env.ACR }}.azurecr.io/${{ env.IMAGE }}:${{ github.sha }}"
+          echo "Pas de secret AZURE_CREDENTIALS : déployer à la main avec az containerapp update --image."
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_API_URL: ${{ env.API_URL }}
+      - name: Publier sur le site statique
+        run: |
+          az storage blob upload-batch --account-name ${{ env.STORAGE_ACCOUNT }} \
+            --destination '$web' --source dist --overwrite \
+            --connection-string "${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}" -o none
+
+  functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Publier la Function
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.FUNCTION_APP }}
+          package: azure/functions
+          publish-profile: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}
+          scm-do-build-during-deployment: true
+          enable-oryx-build: true

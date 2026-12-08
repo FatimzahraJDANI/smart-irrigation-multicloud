@@ -1,0 +1,11 @@
+[
+ {"name":"event_id","type":"STRING","mode":"REQUIRED"},
+ {"name":"parcelle","type":"STRING","mode":"REQUIRED"},
+ {"name":"ts","type":"TIMESTAMP","mode":"REQUIRED"},
+ {"name":"humidite_sol","type":"FLOAT"},
+ {"name":"debit_m3h","type":"FLOAT"},
+ {"name":"temperature","type":"FLOAT"},
+ {"name":"pluie_mm","type":"FLOAT"},
+ {"name":"source","type":"STRING"},
+ {"name":"ingested_at","type":"TIMESTAMP"}
+]

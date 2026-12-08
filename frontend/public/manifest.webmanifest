@@ -1,0 +1,10 @@
+{
+  "name": "Smart Irrigation",
+  "short_name": "Irrigation",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f7f4",
+  "theme_color": "#17458b",
+  "description": "Gestion collaborative de l'eau agricole",
+  "icons": []
+}
