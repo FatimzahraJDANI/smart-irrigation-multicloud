@@ -26,3 +26,8 @@ __pycache__/
 .venv/
 node_modules/
 frontend/dist/
+
+.venv-gcp/
+lac.jsonl
+sortie/
+*.joblib
